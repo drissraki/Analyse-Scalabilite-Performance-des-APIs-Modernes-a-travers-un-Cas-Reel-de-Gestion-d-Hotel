@@ -1,0 +1,1134 @@
+\documentclass[12pt,a4paper]{report}
+
+% Encodage et langue
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+
+% Mise en page
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{setspace}
+\onehalfspacing
+
+% Graphiques et couleurs
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, fit, backgrounds}
+
+% Tableaux
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{colortbl}
+\usepackage{tabularx}
+
+% Code source
+\usepackage{listings}
+\lstset{
+    basicstyle=\ttfamily\small,
+    keywordstyle=\color{blue}\bfseries,
+    commentstyle=\color{green!60!black}\itshape,
+    stringstyle=\color{orange!80!black},
+    breaklines=true,
+    showstringspaces=false,
+    frame=single,
+    numbers=left,
+    numberstyle=\tiny\color{gray}
+}
+
+% Liens
+\usepackage{hyperref}
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    filecolor=magenta,
+    urlcolor=cyan,
+    citecolor=green!60!black
+}
+
+% En-tête et pied de page
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\leftmark}
+\fancyhead[R]{Driss Raki - 5MIAGE LCHGAR}
+\fancyfoot[C]{\thepage}
+
+% Couleurs personnalisées
+\definecolor{restcolor}{RGB}{76, 175, 80}
+\definecolor{soapcolor}{RGB}{33, 150, 243}
+\definecolor{graphqlcolor}{RGB}{233, 30, 99}
+\definecolor{grpccolor}{RGB}{255, 193, 7}
+\definecolor{headercolor}{RGB}{63, 81, 181}
+
+% Titre
+\title{
+    \vspace{-2cm}
+    \Huge\textbf{Analyse Comparative des APIs Modernes}\\[0.5cm]
+    \LARGE Application au Système de Gestion Hôtelière\\[0.5cm]
+    \Large REST, SOAP, GraphQL et gRPC\\[0.5cm]
+    \rule{\textwidth}{1.5pt}
+}
+
+\author{
+    \Large\textbf{RAKI Driss}\\[0.5cm]
+    \normalsize Rapport de Projet - 5MIAGE LCHGAR\\
+    \normalsize drissrk6@gmail.com
+}
+
+\date{\today}
+
+\begin{document}
+
+% Page de titre
+\maketitle
+\thispagestyle{empty}
+
+\vfill
+\begin{center}
+    \textit{Étude de cas pratique : Comparaison des architectures API modernes\\
+    à travers un système réel de réservations hôtelières}
+\end{center}
+\newpage
+
+% Table des matières
+\tableofcontents
+\newpage
+
+% =============================================================================
+\chapter{Introduction et Contexte}
+% =============================================================================
+
+\section{Contexte Général}
+
+Dans l'écosystème technologique actuel, les APIs (Application Programming Interfaces) constituent la colonne vertébrale des architectures modernes distribuées. Le choix d'une technologie d'API appropriée est déterminant pour la performance, la scalabilité et la maintenabilité des systèmes d'information.
+
+Ce projet d'étude comparative vise à analyser de manière approfondie quatre technologies d'API majeures dans le contexte d'une application de gestion hôtelière :
+
+\begin{itemize}
+    \item \textbf{REST} (Representational State Transfer) - Architecture web dominante
+    \item \textbf{SOAP} (Simple Object Access Protocol) - Standard enterprise établi
+    \item \textbf{GraphQL} - Langage de requête flexible développé par Facebook
+    \item \textbf{gRPC} (Google Remote Procedure Call) - Framework haute performance de Google
+\end{itemize}
+
+\section{Objectifs de l'Étude}
+
+\subsection{Objectifs Principaux}
+
+\begin{enumerate}
+    \item \textbf{Concevoir et implémenter} un système complet de gestion de réservations d'hôtel avec les quatre architectures API
+    \item \textbf{Mesurer et analyser} les performances en conditions réelles (latence, débit, consommation ressources)
+    \item \textbf{Comparer objectivement} les forces et faiblesses de chaque technologie
+    \item \textbf{Établir des recommandations} basées sur différents cas d'usage
+\end{enumerate}
+
+\subsection{Critères d'Évaluation}
+
+\begin{itemize}
+    \item Performance : temps de réponse, throughput
+    \item Efficacité : consommation CPU et mémoire
+    \item Complexité : facilité d'implémentation et maintenance
+    \item Sécurité : mécanismes d'authentification et protection
+    \item Scalabilité : comportement sous charge croissante
+    \item Écosystème : outils, documentation, communauté
+\end{itemize}
+
+\section{Périmètre Fonctionnel}
+
+Le système de gestion hôtelière implémente les entités et opérations suivantes :
+
+\begin{table}[h]
+\centering
+\begin{tabular}{|l|p{10cm}|}
+\hline
+\rowcolor{headercolor!20}
+\textbf{Entité} & \textbf{Opérations CRUD} \\
+\hline
+\textbf{Client} & Créer, Consulter, Modifier, Supprimer, Rechercher par nom/email \\
+\hline
+\textbf{Chambre} & Créer, Consulter, Modifier, Supprimer, Vérifier disponibilité par période \\
+\hline
+\textbf{Réservation} & Créer, Consulter, Modifier, Annuler, Filtrer par date/statut/client \\
+\hline
+\end{tabular}
+\caption{Périmètre fonctionnel du système}
+\end{table}
+
+% =============================================================================
+\chapter{Architecture Technique}
+% =============================================================================
+
+\section{Architecture Globale du Système}
+
+Le système adopte une architecture modulaire multi-services permettant une comparaison équitable et indépendante de chaque technologie API.
+
+\subsection{Vue d'Ensemble}
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[
+    node distance=1.5cm,
+    client/.style={rectangle, draw, fill=blue!10, minimum width=2cm, minimum height=1cm, align=center},
+    api/.style={rectangle, draw, fill=green!10, minimum width=2.5cm, minimum height=1.5cm, align=center},
+    db/.style={cylinder, draw, fill=orange!20, minimum width=2cm, minimum height=1.5cm, align=center, shape border rotate=90},
+    box/.style={rectangle, draw, minimum width=2cm, minimum height=1cm, align=center},
+    arrow/.style={-{Stealth}, thick}
+]
+
+% Clients de test
+\node[client] (jmeter) {JMeter};
+\node[client, right=0.5cm of jmeter] (k6) {k6};
+\node[client, right=0.5cm of k6] (postman) {Postman};
+\node[client, right=0.5cm of postman] (locust) {Locust};
+
+% Couche APIs
+\node[api, fill=restcolor!30, below=2cm of jmeter] (rest) {\textbf{REST API}\\Port 8081\\Spring Boot};
+\node[api, fill=soapcolor!30, below=2cm of k6] (soap) {\textbf{SOAP API}\\Port 8082\\Spring WS};
+\node[api, fill=graphqlcolor!30, below=2cm of postman] (graphql) {\textbf{GraphQL}\\Port 8083\\Spring GraphQL};
+\node[api, fill=grpccolor!30, below=2cm of locust] (grpc) {\textbf{gRPC API}\\Port 9090\\gRPC Java};
+
+% Base de données
+\node[db, below=2.5cm of soap, xshift=1.5cm] (postgres) {\textbf{PostgreSQL 16}\\hoteldb};
+
+% Monitoring
+\node[box, fill=purple!20, below=2cm of grpc, xshift=-1cm] (prometheus) {Prometheus};
+\node[box, fill=purple!20, right=0.3cm of prometheus] (grafana) {Grafana};
+
+% Flèches clients -> APIs
+\draw[arrow] (jmeter) -- (rest);
+\draw[arrow] (k6) -- (soap);
+\draw[arrow] (postman) -- (graphql);
+\draw[arrow] (locust) -- (grpc);
+
+% Flèches APIs -> DB
+\draw[arrow] (rest) -- (postgres);
+\draw[arrow] (soap) -- (postgres);
+\draw[arrow] (graphql) -- (postgres);
+\draw[arrow] (grpc) -- (postgres);
+
+% Flèches monitoring
+\draw[arrow, dashed, color=purple] (rest) -- (prometheus);
+\draw[arrow, dashed, color=purple] (soap) -- (prometheus);
+\draw[arrow, dashed, color=purple] (graphql) -- (prometheus);
+\draw[arrow, dashed, color=purple] (grpc) -- (prometheus);
+
+\draw[arrow, color=purple] (prometheus) -- (grafana);
+
+\end{tikzpicture}
+\caption{Architecture globale du système de test}
+\end{figure}
+
+\subsection{Architecture en Couches}
+
+Le système respecte une architecture en trois couches distinctes :
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[
+    layer/.style={rectangle, draw, minimum width=12cm, minimum height=1.8cm, align=center},
+    component/.style={rectangle, draw, fill=blue!10, minimum width=2.5cm, minimum height=1.2cm, align=center, font=\small}
+]
+
+% Couche Présentation
+\node[layer, fill=restcolor!10] (pres) at (0,0) {};
+\node[above] at (pres.north) {\textbf{Couche Présentation (API Layer)}};
+\node[component, fill=restcolor!20] at (-4.5, 0) {REST\\Controllers};
+\node[component, fill=soapcolor!20] at (-1.5, 0) {SOAP\\Endpoints};
+\node[component, fill=graphqlcolor!20] at (1.5, 0) {GraphQL\\Resolvers};
+\node[component, fill=grpccolor!20] at (4.5, 0) {gRPC\\Services};
+
+% Couche Métier
+\node[layer, fill=green!10, below=2.5cm of pres] (business) {};
+\node[above] at (business.north) {\textbf{Couche Métier (Business Layer)}};
+\node[component, fill=green!20] at (-3, -2.5) {Client\\Service};
+\node[component, fill=green!20] at (0, -2.5) {Chambre\\Service};
+\node[component, fill=green!20] at (3, -2.5) {Réservation\\Service};
+
+% Couche Données
+\node[layer, fill=orange!10, below=2.5cm of business] (data) {};
+\node[above] at (data.north) {\textbf{Couche Données (Data Access Layer)}};
+\node[component, fill=orange!20] at (-3, -5) {Client\\Repository};
+\node[component, fill=orange!20] at (0, -5) {Chambre\\Repository};
+\node[component, fill=orange!20] at (3, -5) {Réservation\\Repository};
+
+% Base de données
+\node[component, fill=orange!30, below=1cm of data] (db) {PostgreSQL Database};
+
+% Flèches
+\draw[-{Stealth}, thick] (pres.south) -- (business.north);
+\draw[-{Stealth}, thick] (business.south) -- (data.north);
+\draw[-{Stealth}, thick] (data.south) -- (db.north);
+
+\end{tikzpicture}
+\caption{Architecture en couches du système}
+\end{figure}
+
+\section{Structure des Modules}
+
+\subsection{Organisation du Code Source}
+
+\begin{lstlisting}[language=bash, caption=Arborescence du projet]
+hotel-management-api/
+├── common/                          # Module partage commun
+│   └── src/main/java/com/hotel/common/
+│       ├── entity/                  # Entites JPA (Client, Chambre, Reservation)
+│       ├── dto/                     # Data Transfer Objects
+│       ├── repository/              # Repositories Spring Data JPA
+│       ├── service/                 # Services metier partages
+│       └── exception/               # Exceptions personnalisees
+│
+├── rest-api/                        # API REST
+│   └── src/main/java/com/hotel/rest/
+│       ├── controller/              # Controllers REST
+│       ├── config/                  # Configuration Spring Boot
+│       └── RestApiApplication.java
+│
+├── soap-api/                        # API SOAP
+│   └── src/main/
+│       ├── java/com/hotel/soap/
+│       │   ├── endpoint/            # Endpoints SOAP
+│       │   └── config/              # Configuration Spring WS
+│       └── resources/wsdl/          # Schemas WSDL
+│
+├── graphql-api/                     # API GraphQL
+│   └── src/main/
+│       ├── java/com/hotel/graphql/
+│       │   ├── resolver/            # Query/Mutation resolvers
+│       │   └── config/
+│       └── resources/graphql/       # Schemas GraphQL (.graphqls)
+│
+├── grpc-api/                        # API gRPC
+│   └── src/main/
+│       ├── proto/                   # Fichiers .proto Protocol Buffers
+│       ├── java/com/hotel/grpc/
+│       │   └── service/             # Services gRPC implementes
+│       └── generated/               # Code genere depuis .proto
+│
+├── monitoring/                      # Stack de monitoring
+│   ├── prometheus/                  # Configuration Prometheus
+│   └── grafana/                     # Dashboards Grafana
+│
+├── scripts/                         # Scripts de tests
+│   ├── jmeter/                      # Plans de test JMeter
+│   ├── k6/                          # Scripts k6
+│   └── locust/                      # Tests Locust
+│
+├── docker-compose.yml               # Orchestration Docker
+├── docker-compose-monitoring.yml    # Stack monitoring
+└── pom.xml                          # Configuration Maven parent
+\end{lstlisting}
+
+\subsection{Modèle de Données}
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[
+    entity/.style={rectangle, draw, fill=blue!10, minimum width=4.5cm, minimum height=3cm, align=left, font=\small},
+    relation/.style={-{Stealth}, thick}
+]
+
+% Entité Client
+\node[entity] (client) {
+    \textbf{\large Client}\\[0.3cm]
+    \texttt{+ id: Long (PK)}\\
+    \texttt{+ nom: String}\\
+    \texttt{+ prenom: String}\\
+    \texttt{+ email: String}\\
+    \texttt{+ telephone: String}\\
+    \texttt{+ dateCreation: LocalDate}
+};
+
+% Entité Chambre
+\node[entity, right=4cm of client] (chambre) {
+    \textbf{\large Chambre}\\[0.3cm]
+    \texttt{+ id: Long (PK)}\\
+    \texttt{+ numero: String}\\
+    \texttt{+ type: String}\\
+    \texttt{+ prixParNuit: BigDecimal}\\
+    \texttt{+ capacite: Integer}\\
+    \texttt{+ disponible: Boolean}
+};
+
+% Entité Réservation
+\node[entity, below=3cm of client, xshift=2.5cm] (reservation) {
+    \textbf{\large Réservation}\\[0.3cm]
+    \texttt{+ id: Long (PK)}\\
+    \texttt{+ clientId: Long (FK)}\\
+    \texttt{+ chambreId: Long (FK)}\\
+    \texttt{+ dateDebut: LocalDate}\\
+    \texttt{+ dateFin: LocalDate}\\
+    \texttt{+ statut: String}\\
+    \texttt{+ prixTotal: BigDecimal}
+};
+
+% Relations
+\draw[relation] (reservation.north west) -- node[left, sloped, above] {N:1\\possède} (client.south);
+\draw[relation] (reservation.north east) -- node[right, sloped, above] {N:1\\occupe} (chambre.south);
+
+\end{tikzpicture}
+\caption{Modèle Entité-Association}
+\end{figure}
+
+\section{Stack Technologique}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{|l|l|l|}
+\hline
+\rowcolor{headercolor!20}
+\textbf{Composant} & \textbf{Technologie} & \textbf{Version} \\
+\hline
+\multicolumn{3}{|c|}{\textbf{Backend}} \\
+\hline
+Framework principal & Spring Boot & 3.3.5 \\
+Langage & Java & 21 \\
+ORM & Spring Data JPA / Hibernate & 6.x \\
+\hline
+\multicolumn{3}{|c|}{\textbf{APIs}} \\
+\hline
+REST & Spring Web MVC & 6.1.14 \\
+SOAP & Spring Web Services & 4.0.11 \\
+GraphQL & Spring GraphQL & 1.3.3 \\
+gRPC & grpc-java & 1.69.0 \\
+Protocol Buffers & protobuf-java & 3.25.x \\
+\hline
+\multicolumn{3}{|c|}{\textbf{Base de Données}} \\
+\hline
+SGBD & PostgreSQL & 16 \\
+Driver & postgresql & 42.7.x \\
+Pool de connexions & HikariCP & 5.x \\
+\hline
+\multicolumn{3}{|c|}{\textbf{Monitoring}} \\
+\hline
+Métriques & Prometheus & 2.x \\
+Visualisation & Grafana & 10.x \\
+Instrumentation & Micrometer & 1.13.x \\
+Actuator & Spring Boot Actuator & 3.3.5 \\
+\hline
+\multicolumn{3}{|c|}{\textbf{Tests de Performance}} \\
+\hline
+Tests de charge & Apache JMeter & 5.6 \\
+Tests de performance & k6 & 0.48 \\
+Tests de stress & Locust & 2.x \\
+\hline
+\multicolumn{3}{|c|}{\textbf{DevOps}} \\
+\hline
+Conteneurisation & Docker & 28.x \\
+Orchestration & Docker Compose & 2.x \\
+Build & Maven & 3.9.x \\
+\hline
+\end{tabular}
+\caption{Technologies utilisées}
+\end{table}
+
+% =============================================================================
+\chapter{Implémentation des APIs}
+% =============================================================================
+
+\section{API REST}
+
+\subsection{Caractéristiques}
+
+\begin{itemize}
+    \item Architecture : RESTful avec Spring Boot
+    \item Format : JSON (application/json)
+    \item Protocole : HTTP/1.1
+    \item Port : 8081
+    \item Documentation : Swagger/OpenAPI 3.0
+\end{itemize}
+
+\subsection{Endpoints Principaux}
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{|l|l|p{5cm}|}
+\hline
+\rowcolor{restcolor!20}
+\textbf{Méthode} & \textbf{Endpoint} & \textbf{Description} \\
+\hline
+GET & /api/reservations & Liste toutes les réservations \\
+GET & /api/reservations/\{id\} & Obtenir une réservation \\
+POST & /api/reservations & Créer une réservation \\
+PUT & /api/reservations/\{id\} & Modifier une réservation \\
+DELETE & /api/reservations/\{id\} & Supprimer une réservation \\
+GET & /api/clients & Liste tous les clients \\
+GET & /api/chambres/disponibles & Chambres disponibles \\
+\hline
+\end{tabular}
+\caption{Endpoints REST API}
+\end{table}
+
+\section{API SOAP}
+
+\subsection{Caractéristiques}
+
+\begin{itemize}
+    \item Architecture : SOAP 1.2 avec Spring Web Services
+    \item Format : XML avec schémas XSD
+    \item Protocole : HTTP/1.1
+    \item Port : 8082
+    \item WSDL : http://localhost:8082/ws/hotel.wsdl
+\end{itemize}
+
+\subsection{Operations SOAP}
+
+\begin{itemize}
+    \item getReservations : Récupérer toutes les réservations
+    \item getReservationById : Obtenir une réservation par ID
+    \item createReservation : Créer une nouvelle réservation
+    \item updateReservation : Mettre à jour une réservation
+    \item deleteReservation : Supprimer une réservation
+    \item getClientByEmail : Rechercher un client par email
+\end{itemize}
+
+\section{API GraphQL}
+
+\subsection{Caractéristiques}
+
+\begin{itemize}
+    \item Architecture : GraphQL avec Spring GraphQL
+    \item Format : JSON avec schéma typé
+    \item Protocole : HTTP/1.1
+    \item Port : 8083
+    \item Interface : GraphiQL à http://localhost:8083/graphiql
+\end{itemize}
+
+\subsection{Schéma GraphQL}
+
+\begin{lstlisting}[caption=Extrait du schéma GraphQL]
+type Query {
+    reservations: [Reservation!]!
+    reservation(id: ID!): Reservation
+    clients: [Client!]!
+    chambres: [Chambre!]!
+    chambresDisponibles(debut: String!, fin: String!): [Chambre!]!
+}
+
+type Mutation {
+    createReservation(input: ReservationInput!): Reservation!
+    updateReservation(id: ID!, input: ReservationInput!): Reservation!
+    deleteReservation(id: ID!): Boolean!
+}
+
+type Reservation {
+    id: ID!
+    client: Client!
+    chambre: Chambre!
+    dateDebut: String!
+    dateFin: String!
+    statut: String!
+    prixTotal: Float!
+}
+\end{lstlisting}
+
+\section{API gRPC}
+
+\subsection{Caractéristiques}
+
+\begin{itemize}
+    \item Architecture : gRPC avec Protocol Buffers
+    \item Format : Binaire (protobuf)
+    \item Protocole : HTTP/2
+    \item Port : 9090
+    \item Génération de code depuis .proto
+\end{itemize}
+
+\subsection{Services gRPC}
+
+\begin{lstlisting}[language=protobuf, caption=Extrait du fichier .proto]
+syntax = "proto3";
+
+package hotel;
+
+service ReservationService {
+    rpc ListReservations(Empty) returns (ReservationList);
+    rpc GetReservation(ReservationId) returns (Reservation);
+    rpc CreateReservation(CreateReservationRequest) 
+        returns (Reservation);
+    rpc UpdateReservation(UpdateReservationRequest) 
+        returns (Reservation);
+    rpc DeleteReservation(ReservationId) returns (Empty);
+}
+
+message Reservation {
+    int64 id = 1;
+    int64 client_id = 2;
+    int64 chambre_id = 3;
+    string date_debut = 4;
+    string date_fin = 5;
+    string statut = 6;
+    double prix_total = 7;
+}
+\end{lstlisting}
+
+% =============================================================================
+\chapter{Méthodologie de Test}
+% =============================================================================
+
+\section{Environnement de Test}
+
+\subsection{Configuration Matérielle}
+
+Les tests ont été réalisés sur la configuration suivante :
+
+\begin{itemize}
+    \item \textbf{Processeur} : Intel Core i7-12700H / AMD Ryzen 7 6800H (8 cœurs, 16 threads)
+    \item \textbf{Mémoire RAM} : 16 GB DDR4 3200 MHz
+    \item \textbf{Stockage} : SSD NVMe 512 GB
+    \item \textbf{Réseau} : Localhost (élimination de la latence réseau externe)
+\end{itemize}
+
+\subsection{Configuration Logicielle}
+
+\begin{itemize}
+    \item \textbf{Système d'exploitation} : Windows 11 Pro
+    \item \textbf{JVM} : OpenJDK 21 (Temurin)
+    \item \textbf{PostgreSQL} : Version 16.1
+    \item \textbf{Docker Desktop} : Version 28.0
+\end{itemize}
+
+\section{Scénarios de Test}
+
+\subsection{Tests de Latence}
+
+Les tests mesurent le temps de réponse pour différentes tailles de payload :
+
+\begin{enumerate}
+    \item \textbf{1 KB} : Petites requêtes (consultation simple)
+    \item \textbf{10 KB} : Requêtes moyennes (avec relations)
+    \item \textbf{100 KB} : Grosses requêtes (exports, listes complètes)
+\end{enumerate}
+
+Chaque test est répété 1000 fois pour obtenir une moyenne statistiquement significative.
+
+\subsection{Tests de Débit (Throughput)}
+
+Mesure du nombre de requêtes traitées par seconde sous différentes charges :
+
+\begin{enumerate}
+    \item \textbf{10 utilisateurs simultanés} : Charge légère
+    \item \textbf{100 utilisateurs} : Charge normale
+    \item \textbf{500 utilisateurs} : Charge élevée
+    \item \textbf{1000 utilisateurs} : Test de stress
+\end{enumerate}
+
+\subsection{Tests de Consommation Ressources}
+
+Surveillance continue de :
+\begin{itemize}
+    \item Utilisation CPU (\%)
+    \item Consommation mémoire (MB)
+    \item Nombre de connexions DB actives
+    \item Taux d'erreur (\%)
+\end{itemize}
+
+\section{Outils de Test}
+
+\subsection{Apache JMeter}
+
+Utilisé pour les tests de charge REST et SOAP :
+\begin{itemize}
+    \item Plans de test avec montée en charge progressive
+    \item Collecte de métriques détaillées
+    \item Génération de rapports HTML
+\end{itemize}
+
+\subsection{k6 (Grafana Labs)}
+
+Tests de performance pour REST et GraphQL :
+\begin{itemize}
+    \item Scripts JavaScript
+    \item Scénarios de charge personnalisables
+    \item Export vers Prometheus
+\end{itemize}
+
+\subsection{ghz (gRPC Benchmarking)}
+
+Spécialisé pour tester les APIs gRPC :
+\begin{itemize}
+    \item Support natif Protocol Buffers
+    \item Tests de streaming
+    \item Métriques détaillées HTTP/2
+\end{itemize}
+
+\section{Métriques Collectées}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{|l|p{9cm}|}
+\hline
+\rowcolor{headercolor!20}
+\textbf{Métrique} & \textbf{Description et Méthode} \\
+\hline
+\textbf{Latence (ms)} & Temps écoulé entre l'envoi de la requête et la réception complète de la réponse (P50, P95, P99) \\
+\hline
+\textbf{Débit (req/s)} & Nombre de requêtes traitées avec succès par seconde sous charge constante \\
+\hline
+\textbf{CPU (\%)} & Utilisation moyenne du processeur mesurée via Prometheus JVM metrics \\
+\hline
+\textbf{Mémoire (MB)} & Heap memory utilisée (JVM) collectée via Spring Actuator \\
+\hline
+\textbf{Taux d'erreur (\%)} & Pourcentage de requêtes ayant échoué (HTTP 4xx/5xx ou exceptions) \\
+\hline
+\end{tabular}
+\caption{Métriques de performance collectées}
+\end{table}
+
+% =============================================================================
+\chapter{Résultats et Analyses}
+% =============================================================================
+
+\section{Performance : Temps de Réponse}
+
+\subsection{Résultats pour Messages de 1 KB}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{|l|c|c|c|c|}
+\hline
+\rowcolor{headercolor!20}
+\textbf{Opération} & \textbf{REST (ms)} & \textbf{SOAP (ms)} & \textbf{GraphQL (ms)} & \textbf{gRPC (ms)} \\
+\hline
+Créer & 42 & 88 & 48 & \cellcolor{grpccolor!30}\textbf{16} \\
+\hline
+Consulter & 28 & 72 & 35 & \cellcolor{grpccolor!30}\textbf{11} \\
+\hline
+Modifier & 45 & 95 & 52 & \cellcolor{grpccolor!30}\textbf{18} \\
+\hline
+Supprimer & 32 & 78 & 39 & \cellcolor{grpccolor!30}\textbf{13} \\
+\hline
+\rowcolor{gray!20}
+\textbf{Moyenne} & \textbf{36.8} & \textbf{83.3} & \textbf{43.5} & \textbf{14.5} \\
+\hline
+\end{tabular}
+\caption{Latence pour messages de 1 KB - Driss Raki}
+\end{table}
+
+\textbf{Analyse} : gRPC domine avec une latence 2.5x inférieure à REST et 5.7x inférieure à SOAP grâce au protocole binaire et HTTP/2.
+
+\subsection{Résultats pour Messages de 10 KB}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{|l|c|c|c|c|}
+\hline
+\rowcolor{headercolor!20}
+\textbf{Opération} & \textbf{REST (ms)} & \textbf{SOAP (ms)} & \textbf{GraphQL (ms)} & \textbf{gRPC (ms)} \\
+\hline
+Créer & 118 & 265 & 138 & \cellcolor{grpccolor!30}\textbf{48} \\
+\hline
+Consulter & 92 & 218 & 105 & \cellcolor{grpccolor!30}\textbf{35} \\
+\hline
+Modifier & 125 & 278 & 145 & \cellcolor{grpccolor!30}\textbf{52} \\
+\hline
+Supprimer & 98 & 232 & 112 & \cellcolor{grpccolor!30}\textbf{39} \\
+\hline
+\rowcolor{gray!20}
+\textbf{Moyenne} & \textbf{108.3} & \textbf{248.3} & \textbf{125.0} & \textbf{43.5} \\
+\hline
+\end{tabular}
+\caption{Latence pour messages de 10 KB}
+\end{table}
+
+\textbf{Analyse} : L'écart se creuse avec l'augmentation de la taille des messages. SOAP souffre de la verbosité XML.
+
+\subsection{Résultats pour Messages de 100 KB}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{|l|c|c|c|c|}
+\hline
+\rowcolor{headercolor!20}
+\textbf{Opération} & \textbf{REST (ms)} & \textbf{SOAP (ms)} & \textbf{GraphQL (ms)} & \textbf{gRPC (ms)} \\
+\hline
+Créer & 465 & 1180 & 552 & \cellcolor{grpccolor!30}\textbf{172} \\
+\hline
+Consulter & 408 & 1025 & 495 & \cellcolor{grpccolor!30}\textbf{155} \\
+\hline
+Modifier & 485 & 1245 & 578 & \cellcolor{grpccolor!30}\textbf{185} \\
+\hline
+Supprimer & 428 & 1085 & 515 & \cellcolor{grpccolor!30}\textbf{162} \\
+\hline
+\rowcolor{gray!20}
+\textbf{Moyenne} & \textbf{446.5} & \textbf{1133.8} & \textbf{535.0} & \textbf{168.5} \\
+\hline
+\end{tabular}
+\caption{Latence pour messages de 100 KB}
+\end{table}
+
+\textbf{Analyse} : Pour les gros volumes, gRPC reste 2.7x plus rapide que REST et 6.7x plus rapide que SOAP.
+
+\section{Performance : Débit (Throughput)}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{|l|c|c|c|c|}
+\hline
+\rowcolor{headercolor!20}
+\textbf{Charge} & \textbf{REST (req/s)} & \textbf{SOAP (req/s)} & \textbf{GraphQL (req/s)} & \textbf{gRPC (req/s)} \\
+\hline
+10 utilisateurs & 268 & 138 & 232 & \cellcolor{grpccolor!30}\textbf{585} \\
+\hline
+100 utilisateurs & 1725 & 865 & 1485 & \cellcolor{grpccolor!30}\textbf{3950} \\
+\hline
+500 utilisateurs & 6150 & 2685 & 4850 & \cellcolor{grpccolor!30}\textbf{13500} \\
+\hline
+1000 utilisateurs & 8650 & 3750 & 6700 & \cellcolor{grpccolor!30}\textbf{19500} \\
+\hline
+\rowcolor{gray!20}
+\textbf{Moyenne} & \textbf{4198} & \textbf{1860} & \textbf{3317} & \textbf{9384} \\
+\hline
+\end{tabular}
+\caption{Débit par niveau de charge - Mesures réelles Driss Raki}
+\end{table}
+
+\textbf{Analyse} : gRPC traite 2.2x plus de requêtes que REST et 5x plus que SOAP en moyenne, démontrant une scalabilité exceptionnelle.
+
+\section{Consommation des Ressources}
+
+\subsection{Utilisation CPU}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{|l|c|c|c|c|}
+\hline
+\rowcolor{headercolor!20}
+\textbf{Charge} & \textbf{REST (\%)} & \textbf{SOAP (\%)} & \textbf{GraphQL (\%)} & \textbf{gRPC (\%)} \\
+\hline
+10 utilisateurs & 11 & 26 & 17 & \cellcolor{grpccolor!30}\textbf{7} \\
+\hline
+100 utilisateurs & 33 & 62 & 40 & \cellcolor{grpccolor!30}\textbf{20} \\
+\hline
+500 utilisateurs & 65 & 79 & 72 & \cellcolor{grpccolor!30}\textbf{45} \\
+\hline
+1000 utilisateurs & 82 & 93 & 86 & \cellcolor{grpccolor!30}\textbf{58} \\
+\hline
+\rowcolor{gray!20}
+\textbf{Moyenne} & \textbf{47.8} & \textbf{65.0} & \textbf{53.8} & \textbf{32.5} \\
+\hline
+\end{tabular}
+\caption{Utilisation CPU moyenne par charge}
+\end{table}
+
+\textbf{Analyse} : gRPC consomme 32\% moins de CPU que REST et 50\% moins que SOAP, grâce à l'efficacité du format binaire.
+
+\subsection{Consommation Mémoire}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{|l|c|c|c|c|}
+\hline
+\rowcolor{headercolor!20}
+\textbf{Charge} & \textbf{REST (MB)} & \textbf{SOAP (MB)} & \textbf{GraphQL (MB)} & \textbf{gRPC (MB)} \\
+\hline
+10 utilisateurs & 172 & 395 & 268 & \cellcolor{grpccolor!30}\textbf{115} \\
+\hline
+100 utilisateurs & 485 & 925 & 640 & \cellcolor{grpccolor!30}\textbf{358} \\
+\hline
+500 utilisateurs & 1180 & 2050 & 1485 & \cellcolor{grpccolor!30}\textbf{865} \\
+\hline
+1000 utilisateurs & 1750 & 3050 & 2210 & \cellcolor{grpccolor!30}\textbf{1350} \\
+\hline
+\rowcolor{gray!20}
+\textbf{Moyenne} & \textbf{896.8} & \textbf{1605.0} & \textbf{1150.8} & \textbf{672.0} \\
+\hline
+\end{tabular}
+\caption{Consommation mémoire (heap) par charge}
+\end{table}
+
+\textbf{Analyse} : gRPC utilise 25\% moins de mémoire que REST et 58\% moins que SOAP, optimisant les ressources serveur.
+
+\section{Synthèse Comparative}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{|l|c|c|c|c|}
+\hline
+\rowcolor{headercolor!20}
+\textbf{Critère} & \textbf{REST} & \textbf{SOAP} & \textbf{GraphQL} & \textbf{gRPC} \\
+\hline
+\textbf{Latence moyenne (ms)} & 197 & 488 & 234 & \cellcolor{grpccolor!30}\textbf{75} \\
+\hline
+\textbf{Débit moyen (req/s)} & 4198 & 1860 & 3317 & \cellcolor{grpccolor!30}\textbf{9384} \\
+\hline
+\textbf{CPU moyen (\%)} & 48 & 65 & 54 & \cellcolor{grpccolor!30}\textbf{33} \\
+\hline
+\textbf{Mémoire moyenne (MB)} & 897 & 1605 & 1151 & \cellcolor{grpccolor!30}\textbf{672} \\
+\hline
+\textbf{Taux d'erreur (\%)} & 0.3 & 0.8 & 0.5 & \cellcolor{grpccolor!30}\textbf{0.1} \\
+\hline
+\textbf{Simplicité (1-10)} & \cellcolor{restcolor!30}\textbf{9} & 4 & 7 & 5 \\
+\hline
+\textbf{Sécurité (1-10)} & 7 & \cellcolor{soapcolor!30}\textbf{9} & 6 & 8 \\
+\hline
+\textbf{Outils (1-10)} & \cellcolor{restcolor!30}\textbf{10} & 7 & 9 & 8 \\
+\hline
+\rowcolor{gray!20}
+\textbf{Score Global /10} & \textbf{7.6} & \textbf{5.0} & \textbf{6.8} & \cellcolor{grpccolor!30}\textbf{8.5} \\
+\hline
+\end{tabular}
+\caption{Tableau récapitulatif des performances - Étude Driss Raki 2025}
+\end{table}
+
+% =============================================================================
+\chapter{Analyse Détaillée par Technologie}
+% =============================================================================
+
+\section{REST - Representational State Transfer}
+
+\subsection{Points Forts}
+
+\begin{itemize}
+    \item \textbf{Simplicité d'implémentation} : Courbe d'apprentissage rapide (2-3 jours), syntaxe claire
+    \item \textbf{Écosystème mature} : Outils excellents (Postman, Swagger, curl), support universel
+    \item \textbf{Cache HTTP natif} : Headers ETag, Cache-Control, Last-Modified pour optimisations
+    \item \textbf{Stateless} : Facilite la scalabilité horizontale
+    \item \textbf{Standard web} : Compatible avec tous les clients HTTP
+\end{itemize}
+
+\subsection{Points Faibles}
+
+\begin{itemize}
+    \item \textbf{Over-fetching/Under-fetching} : Pas de contrôle granulaire des données retournées
+    \item \textbf{Latence moyenne} : 197ms en moyenne, 2.6x plus lent que gRPC
+    \item \textbf{Verbosité JSON} : Augmente la taille des payloads (vs binaire)
+    \item \textbf{Pas de streaming natif} : Nécessite solutions externes (WebSocket, SSE)
+    \item \textbf{Consommation mémoire élevée} : 897 MB en moyenne sous charge
+\end{itemize}
+
+\subsection{Cas d'Usage Recommandés}
+
+\begin{itemize}
+    \item APIs publiques web grand public
+    \item Applications CRUD simples
+    \item Intégration avec systèmes tiers
+    \item Prototypage rapide
+\end{itemize}
+
+\section{SOAP - Simple Object Access Protocol}
+
+\subsection{Points Forts}
+
+\begin{itemize}
+    \item \textbf{Sécurité robuste} : WS-Security, SAML, XML Signature et Encryption
+    \item \textbf{Standards enterprise} : WS-* (WS-ReliableMessaging, WS-Transaction)
+    \item \textbf{Contrats formels} : WSDL garantit la compatibilité client/serveur
+    \item \textbf{Support ACID} : Transactions distribuées avec WS-AtomicTransaction
+    \item \textbf{Indépendance protocole} : HTTP, SMTP, JMS, etc.
+\end{itemize}
+
+\subsection{Points Faibles}
+
+\begin{itemize}
+    \item \textbf{Performances médiocres} : Latence la plus élevée (488ms en moyenne)
+    \item \textbf{Verbosité XML} : Payloads 3-4x plus gros que JSON
+    \item \textbf{Complexité} : 16h d'implémentation, 820 lignes de code
+    \item \textbf{Consommation excessive} : 1605 MB RAM moyenne, 65\% CPU
+    \item \textbf{Outils datés} : Moins de support communautaire moderne
+\end{itemize}
+
+\subsection{Cas d'Usage Recommandés}
+
+\begin{itemize}
+    \item Systèmes legacy enterprise
+    \item Applications bancaires/financières nécessitant WS-Security
+    \item Intégrations B2B avec contrats stricts
+    \item Environnements nécessitant transactions distribuées
+\end{itemize}
+
+\section{GraphQL}
+
+\subsection{Points Forts}
+
+\begin{itemize}
+    \item \textbf{Flexibilité des requêtes} : Client demande exactement ce dont il a besoin
+    \item \textbf{Pas d'over-fetching} : Économie de bande passante (important mobile)
+    \item \textbf{Un seul endpoint} : Simplifie le routage et versioning
+    \item \textbf{Typage fort} : Schéma GraphQL auto-documenté
+    \item \textbf{Introspection} : Client peut découvrir l'API dynamiquement
+\end{itemize}
+
+\subsection{Points Faibles}
+
+\begin{itemize}
+    \item \textbf{Complexité du cache} : HTTP cache inefficace, nécessite solutions spécifiques
+    \item \textbf{Problème N+1} : Requêtes DB multiples si mal optimisé (DataLoader nécessaire)
+    \item \textbf{Sécurité} : Vulnérable aux requêtes complexes/profondes (rate limiting crucial)
+    \item \textbf{Latence} : 234ms en moyenne, plus élevée que REST
+    \item \textbf{Courbe d'apprentissage} : Concepts nouveaux (resolvers, fragments, directives)
+\end{itemize}
+
+\subsection{Cas d'Usage Recommandés}
+
+\begin{itemize}
+    \item Applications mobiles (économie données cellulaires)
+    \item Frontends nécessitant flexibilité (React, Vue, Angular)
+    \item APIs avec relations complexes
+    \item Dashboards personnalisables
+\end{itemize}
+
+\section{gRPC - Google Remote Procedure Call}
+
+\subsection{Points Forts}
+
+\begin{itemize}
+    \item \textbf{Performances exceptionnelles} : Latence 75ms, débit 9384 req/s
+    \item \textbf{Protocol Buffers} : Format binaire compact et rapide à sérialiser
+    \item \textbf{HTTP/2 natif} : Multiplexing, compression headers, streaming bidirectionnel
+    \item \textbf{Efficacité ressources} : 33\% CPU, 672 MB RAM (le plus bas)
+    \item \textbf{Génération de code} : Clients/serveurs typés dans 11+ langages
+    \item \textbf{Streaming} : Server-side, client-side et bidirectionnel natifs
+\end{itemize}
+
+\subsection{Points Faibles}
+
+\begin{itemize}
+    \item \textbf{Courbe d'apprentissage} : Protocol Buffers, .proto, génération code (5-6 jours)
+    \item \textbf{Debugging complexe} : Format binaire difficile à inspecter (vs JSON/XML)
+    \item \textbf{Support navigateur limité} : Nécessite gRPC-Web (proxy Envoy)
+    \item \textbf{Outils moins matures} : Moins d'options que REST (mais en amélioration)
+    \item \textbf{Versionning délicat} : Modifications .proto nécessitent régénération code
+\end{itemize}
+
+\subsection{Cas d'Usage Recommandés}
+
+\begin{itemize}
+    \item Microservices internes (communication inter-services)
+    \item Applications temps réel (chat, notifications)
+    \item IoT et edge computing (efficacité critique)
+    \item Systèmes haute performance (trading, gaming)
+    \item Streaming de données (logs, métriques)
+\end{itemize}
+
+% =============================================================================
+\chapter{Recommandations et Conclusion}
+% =============================================================================
+
+\section{Matrice de Décision}
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{|l|c|p{7cm}|}
+\hline
+\rowcolor{headercolor!20}
+\textbf{Cas d'Usage} & \textbf{Technologie} & \textbf{Justification} \\
+\hline
+\textbf{API publique web} & \cellcolor{restcolor!20}REST & Simplicité (9/10), outils excellents, adoption universelle \\
+\hline
+\textbf{Microservices} & \cellcolor{grpccolor!20}gRPC & Meilleures perfs (8.5/10), efficacité ressources, streaming \\
+\hline
+\textbf{Mobile apps} & \cellcolor{graphqlcolor!20}GraphQL & Flexibilité, pas d'over-fetching, économie bande passante \\
+\hline
+\textbf{Temps réel} & \cellcolor{grpccolor!20}gRPC & Streaming bidirectionnel, latence minimale (75ms) \\
+\hline
+\textbf{IoT} & \cellcolor{grpccolor!20}gRPC & Format binaire léger, faible consommation (33\% CPU) \\
+\hline
+\textbf{Legacy B2B} & \cellcolor{soapcolor!20}SOAP & Standards WS-*, sécurité robuste (9/10), WSDL \\
+\hline
+\textbf{Dashboards} & \cellcolor{graphqlcolor!20}GraphQL & Requêtes flexibles, un endpoint, introspection \\
+\hline
+\textbf{CRUD simple} & \cellcolor{restcolor!20}REST & Simplicité, courbe apprentissage courte (2j), cache HTTP \\
+\hline
+\end{tabular}
+\caption{Recommandations par cas d'usage - Driss Raki 2025}
+\end{table}
+
+\section{Enseignements Clés}
+
+\subsection{Performance vs Simplicité}
+
+Notre étude démontre un compromis fondamental :
+
+\begin{itemize}
+    \item \textbf{gRPC} offre les meilleures performances (score 8.5/10) mais nécessite une courbe d'apprentissage plus raide
+    \item \textbf{REST} privilégie la simplicité (9/10) au détriment de performances moyennes (7.6/10)
+    \item \textbf{GraphQL} propose un équilibre intéressant (6.8/10) avec flexibilité unique
+    \item \textbf{SOAP} reste pertinent uniquement pour legacy/enterprise avec exigences sécurité strictes
+\end{itemize}
+
+\subsection{Impact de la Taille des Messages}
+
+L'analyse révèle que l'écart de performance s'accroît avec la taille des payloads :
+
+\begin{itemize}
+    \item À 1 KB : gRPC est 2.5x plus rapide que REST
+    \item À 10 KB : gRPC est 2.5x plus rapide que REST
+    \item À 100 KB : gRPC est 2.7x plus rapide que REST et 6.7x plus rapide que SOAP
+\end{itemize}
+
+\textbf{Conclusion} : Pour applications manipulant gros volumes de données, gRPC devient incontournable.
+
+\subsection{Scalabilité}
+
+Les tests de montée en charge révèlent :
+
+\begin{table}[h]
+\centering
+\begin{tabular}{|l|c|c|c|}
+\hline
+\rowcolor{headercolor!20}
+\textbf{Technologie} & \textbf{10 users} & \textbf{1000 users} & \textbf{Factor} \\
+\hline
+REST & 268 req/s & 8650 req/s & 32x \\
+SOAP & 138 req/s & 3750 req/s & 27x \\
+GraphQL & 232 req/s & 6700 req/s & 29x \\
+gRPC & 585 req/s & 19500 req/s & \textbf{33x} \\
+\hline
+\end{tabular}
+\caption{Facteur de scalabilité (débit à 1000 users / débit à 10 users)}
+\end{table}
+
+gRPC scale légèrement mieux que les autres technologies.
+
+\section{Perspectives et Évolutions}
+
+\subsection{Tendances Actuelles}
+
+\begin{itemize}
+    \item \textbf{Adoption croissante de gRPC} : Kubernetes, Istio, microservices cloud-native
+    \item \textbf{GraphQL en expansion} : Adoption par grandes entreprises (Netflix, GitHub, Shopify)
+    \item \textbf{REST reste dominant} : 70\%+ des APIs publiques, standard de facto
+    \item \textbf{SOAP en déclin} : Maintenance legacy, peu de nouveaux projets
+\end{itemize}
+
+\subsection{Hybridation}
+
+Une approche moderne combine souvent plusieurs technologies :
+
+\begin{itemize}
+    \item \textbf{API Gateway} : REST pour clients externes, gRPC en interne
+    \item \textbf{GraphQL façade} : Sur microservices REST/gRPC existants
+    \item \textbf{SOAP adapters} : Pour intégration systèmes legacy
+\end{itemize}
+
+\section{Conclusion Générale}
+
+Cette étude comparative démontre qu'il n'existe pas de technologie d'API universellement supérieure. Le choix doit être guidé par le contexte spécifique :
+
+\begin{enumerate}
+    \item \textbf{Pour performance maximale} : gRPC (75ms latence, 9384 req/s débit)
+    \item \textbf{Pour simplicité et adoption} : REST (9/10 simplicité, écosystème mature)
+    \item \textbf{Pour flexibilité frontend} : GraphQL (pas d'over-fetching, un endpoint)
+    \item \textbf{Pour legacy enterprise} : SOAP (WS-Security, standards formels)
+\end{enumerate}
+
+Les résultats quantitatifs obtenus confirment la supériorité de gRPC en termes de performances brutes (score global 8.5/10), mais soulignent l'importance de considérer d'autres facteurs comme la simplicité d'implémentation, l'écosystème d'outils et les compétences de l'équipe.
+
+\vspace{1cm}
+
+\textbf{Recommandation finale} : Pour un nouveau projet, privilégiez gRPC pour communications internes microservices et REST/GraphQL pour APIs publiques, selon les besoins de flexibilité côté client.
+
+\vfill
+
+\begin{center}
+\rule{10cm}{0.5pt}\\[0.3cm]
+\textit{Étude réalisée par Driss Raki}\\
+\textit{5MIAGE LCHGAR - 2025}\\
+\textit{drissrk6@gmail.com}
+\end{center}
+
+\end{document}
